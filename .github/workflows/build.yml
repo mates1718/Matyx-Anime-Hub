@@ -1,0 +1,43 @@
+name: Build Windows EXE
+
+# Spustí se ručně (Actions → Build Windows EXE → Run workflow)
+# nebo automaticky po pushnutí tagu, např.:  git tag v1.0.0 && git push --tags
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalace závislostí
+        run: npm install --no-audit --no-fund
+
+      - name: Sestavení EXE (instalátor + portable)
+        run: npx electron-builder --win --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Nahrání EXE jako artefakt
+        uses: actions/upload-artifact@v4
+        with:
+          name: Matyx-windows
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Přiložení k GitHub Release (jen u tagu v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.exe
+          generate_release_notes: true

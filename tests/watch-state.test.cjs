@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const {advance}=require('../watch-state');
+const anime={format:'TV',episodes:12};
+assert.deepEqual(advance(anime,{}, {episode:1}),{status:'CURRENT',progress:0});
+assert.deepEqual(advance(anime,{}, {episode:1,ended:true}),{status:'CURRENT',progress:1});
+assert.deepEqual(advance(anime,{status:'CURRENT',progress:11},{episode:12,ended:true}),{status:'COMPLETED',progress:12});
+assert.deepEqual(advance(anime,{status:'CURRENT',progress:8},{episode:2,ended:true}),{status:'CURRENT',progress:8});
+assert.equal(advance({format:'MOVIE'}, {}, {ended:true}).status,'COMPLETED');
+assert.equal(advance({format:'MOVIE'}, {}, {}).status,'CURRENT');
+assert.equal(advance({format:'TV',episodes:null},{},{episode:4,ended:true}).status,'CURRENT');
+assert.equal(advance(anime,{},{episode:12}).status,'CURRENT');
+assert.equal(advance(anime,{},{episode:13,ended:true}).status,'CURRENT');
+assert.equal(advance(anime,{},{episode:11.5,ended:true}).progress,0);
+assert.equal(advance(anime,{status:'COMPLETED',progress:12},{episode:1}).status,'COMPLETED');
+assert.deepEqual(advance(anime,advance(anime,{}, {episode:1,ended:true}),{episode:1,ended:true}),{status:'CURRENT',progress:1});
+assert.equal(advance(anime,{status:'REPEATING',progress:0},{episode:1}).status,'REPEATING');
+console.log('PASS starting, episode completion, final episode, films, unknown totals, fractional episodes, replay and duplicate events');

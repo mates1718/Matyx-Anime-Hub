@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),{createStore}=require('../anime-feedback'),{profile,rank}=require('../smart-advice');
+const values=new Map(),storage={getItem:key=>values.get(key),setItem:(key,value)=>values.set(key,value)};let scope='local';const store=createStore(storage,()=>scope);
+store.set(1,{rating:9,sentiment:'like',seen:true});assert.equal(store.all()[1].rating,9);assert.equal(store.all()[1].seen,true);
+const signature=store.signature();store.set(2,{seen:true});assert.equal(store.signature(),signature,'seen-only change must not fetch recommendations');store.set(1,{rating:100,sentiment:'bad'});assert.equal(store.all()[1].rating,9);store.set(1,{rating:null,sentiment:null});assert(!store.all()[1].rating);assert(!store.all()[1].sentiment);assert(store.all()[1].seen);
+scope=7;assert.deepEqual(store.all(),{});store.set(1,{rating:2});scope='local';assert.equal(store.all()[1].rating,undefined);scope=7;assert.equal(createStore(storage,()=>scope).all()[1].rating,2);
+const anime=(id,genres)=>({id,title:{english:`Anime ${id}`},genres,type:'ANIME',averageScore:80});const entries=[{media:anime(1,['Action']),status:'COMPLETED'},{media:anime(2,['Romance']),status:'COMPLETED'}];
+const candidates=[{media:anime(3,['Action']),sourceId:1},{media:anime(4,['Romance']),sourceId:2}];
+assert.equal(profile(entries,[],{1:{sentiment:'dislike'}}).seeds.length,1);assert.equal(rank(candidates,entries,{feedback:{1:{sentiment:'dislike'}}})[0].media.id,4);assert(!rank(candidates,entries,{feedback:{1:{rating:3}}}).some(row=>row.media.id===3));
+assert.equal(rank(candidates,entries,{feedback:{2:{rating:10}}})[0].media.id,4);assert(rank(candidates,entries,{feedback:{2:{rating:10}}})[0].reason.includes('líbilo'));
+assert.equal(profile(entries,[],{1:{rating:2,sentiment:'like'}}).seeds[0].anime.id,1,'explicit like wins over rating');
+assert.equal(rank(candidates,[...entries,{media:anime(4,['Romance']),status:'COMPLETED'}],{feedback:{2:{rating:10}}}).length,1,'completed is still excluded');
+console.log('PASS validated persistent feedback, account isolation, editable ratings, stable signatures, negative seeds and positive ranking/reasons');

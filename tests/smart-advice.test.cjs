@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),{profile,rank,signature}=require('../smart-advice');
+const anime=(id,genres=['Fantasy'])=>({id,title:{english:`Anime ${id}`},type:'ANIME',genres,studios:{nodes:[{name:'Studio'}]},status:'FINISHED',averageScore:80,coverImage:{}});
+const entries=[{media:anime(1),status:'COMPLETED',progress:12},{media:anime(2,['Action']),status:'CURRENT',progress:2},{media:anime(3),status:'DROPPED',progress:1},{media:anime(4),status:'PLANNING',progress:0}];
+assert.deepEqual(profile(entries).seeds.map(seed=>seed.anime.id),[1,2]);
+const candidates=[1,2,3,4,5,6,7].map(id=>({media:anime(id),sourceId:1,rating:20}));candidates.push({media:anime(5),sourceId:2,rating:30});candidates.push({media:{...anime(8),isAdult:true},sourceId:1});candidates.push({media:{...anime(9),status:'NOT_YET_RELEASED'},sourceId:1});
+const rows=rank(candidates,entries);assert.deepEqual(new Set(rows.map(row=>row.media.id)),new Set([4,5,6,7]));assert.equal(rows.filter(row=>row.media.id===5).length,1);assert(rows.every(row=>row.reason.includes('Anime')));
+assert(!rank(candidates,[...entries,{media:anime(5),status:'COMPLETED',progress:12}]).some(row=>row.media.id===5));
+assert(!rank(candidates,entries,{dismissed:[6]}).some(row=>row.media.id===6));
+assert.equal(rank([{media:anime(50,['Romance']),sourceId:null},{media:anime(51,['Fantasy']),sourceId:null}],entries)[0].media.id,51);
+assert.notEqual(signature(entries),signature(entries.map(entry=>entry.media.id===2?{...entry,status:'COMPLETED'}:entry)));
+assert.equal(rank(candidates,[]).length,0);
+console.log('PASS watched seeds, live completed/current/dropped exclusion, planning, deduplication, reasons, genre affinity, dismissal and changed profile');

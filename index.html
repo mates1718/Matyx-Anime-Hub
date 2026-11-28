@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self'; script-src 'self'; connect-src 'self' matyx-media:; media-src 'self' matyx-media: blob:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com" />
+  <title>Matyx — Anime Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="clean-dashboard.css" />
+  <link rel="stylesheet" href="intro.css" />
+  <link rel="stylesheet" href="native-player.css" />
+  <link rel="stylesheet" href="review-panel.css" />
+  <link rel="stylesheet" href="watch-order.css" />
+  <link rel="stylesheet" href="secret-song.css" />
+  <link rel="stylesheet" href="search-suggestions.css" />
+  <link rel="stylesheet" href="reference-ui.css" />
+  <link rel="stylesheet" href="wow.css" />
+</head>
+<body data-view="home">
+  <section id="startupIntro" class="startup-intro" role="dialog" aria-modal="true" aria-label="Vítej v Matyx">
+    <canvas id="introCanvas" aria-hidden="true"></canvas>
+    <div class="intro-vignette"></div>
+    <div class="intro-brand"><div class="intro-wordmark">Matyx</div><p>YOUR ANIME WORLD</p><div class="intro-line"></div></div>
+    <div class="intro-caption" aria-hidden="true">KAŽDÝ PŘÍBĚH OTEVÍRÁ NOVÝ SVĚT</div>
+    <div class="intro-controls"><button id="introSound" type="button" aria-pressed="false">Zvuk zapnout</button><button id="introSkip" type="button">Přeskočit intro <span>Esc →</span></button></div>
+  </section>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <button class="logo" id="homeButton" aria-label="Matyx · domů">Matyx<span>マティクス</span></button>
+      <nav class="main-nav" aria-label="Hlavní navigace">
+        <button class="nav-item active" data-view="home"><span data-ui-icon="home"></span>Domů</button>
+        <button class="nav-item advisor-nav" data-view="advisor"><span data-ui-icon="spark"></span>Pro tebe</button>
+        <button class="nav-item" data-view="catalog"><span data-ui-icon="grid"></span>Katalog</button>
+        <button class="nav-item" data-view="library"><span data-ui-icon="library"></span>Moje knihovna</button>
+        <button class="nav-item" data-view="collections"><span data-ui-icon="list"></span>Seznamy</button>
+        <button class="nav-item" data-view="calendar"><span data-ui-icon="calendar"></span>Kalendář</button>
+        <button class="nav-item" data-view="new"><span data-ui-icon="clock"></span>Novinky</button>
+        <button class="nav-item" id="genresNav"><span data-ui-icon="cube"></span>Žánry</button>
+        <button class="nav-item" id="studiosNav"><span data-ui-icon="studio"></span>Studia</button>
+        <button class="nav-item" id="discoveryNav"><span data-ui-icon="compass"></span>Objevit</button>
+      </nav>
+      <div class="nav-divider"></div>
+      <p class="nav-label">PROFIL <span data-ui-icon="up"></span></p>
+      <nav class="main-nav secondary-nav" aria-label="Tvůj profil">
+        <button class="nav-item" id="profileNav"><span data-ui-icon="user"></span>Můj profil</button>
+        <button class="nav-item" data-view="history"><span data-ui-icon="history"></span>Historie</button>
+        <button class="nav-item" id="statisticsNav"><span data-ui-icon="stats"></span>Statistiky</button>
+        <button class="nav-item" id="syncNav"><span data-ui-icon="sync"></span>Import / Sync <i id="syncDot"></i></button>
+      </nav>
+      <div class="sidebar-player" id="miniPlayer">
+        <div class="mini-art"><img id="miniImage" alt="Naposledy otevřené anime" /></div>
+        <strong id="greetingTitle">Vítej v Matyx.</strong>
+        <span id="miniTitle">Tvůj další příběh čeká.</span>
+        <small id="miniSubtitle">Vyber si anime a ponoř se do něj.</small>
+        <button class="mini-open" id="miniPlay" aria-label="Pokračovat ve sledování"><span data-ui-icon="arrow"></span></button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <form id="searchForm" class="search">
+          <span data-ui-icon="search"></span><input id="searchInput" type="search" placeholder="Hledej anime, žánr, studio…" autocomplete="off" /><kbd>Ctrl K</kbd>
+        </form>
+        <div class="top-actions">
+          <button hidden class="native-test-button" id="rezeTestButton">▶ Frieren · JP/EN</button>
+          <button hidden class="icon-button" id="randomButton" title="Náhodné anime">⌁</button><button id="notificationsButton" class="icon-button notification-button" title="Nové díly" aria-label="Upozornění"><span data-ui-icon="bell"></span><small id="notificationCount" hidden></small></button>
+          <button class="icon-button" data-view-target="library" title="Moje knihovna" aria-label="Moje knihovna"><span data-ui-icon="heart"></span></button>
+          <button class="profile-button" id="profileButton">
+            <img id="avatar" alt="" />
+            <span><strong id="profileName">Připojit AniList</strong><small id="profileState">OAuth synchronizace</small></span>
+            <b>⌄</b>
+          </button>
+        </div>
+      </header>
+
+      <nav id="browserBar" class="browser-bar hidden">
+        <button id="backButton">←</button><button id="forwardButton">→</button><button id="reloadButton">↻</button>
+        <div class="address"><span>●</span><span id="currentUrl">crunchyroll.com</span></div>
+        <span id="playerStatus" aria-live="polite">Připravuji přehrávání…</span><button id="fullscreenButton">Fullscreen · F11</button><button id="externalButton">Externě</button><button id="closeButton">Zavřít ×</button>
+      </nav>
+
+      <div class="dashboard">
+        <main class="content">
+          <section id="profileView" class="profile-view hidden">
+            <div class="profile-hero" id="profileHero">
+              <div class="profile-hero-shade"></div>
+              <div class="profile-identity"><img id="profileAvatarLarge" alt=""><div><p>ANILIST PROFIL</p><h1 id="profileDisplayName">—</h1><span id="profileJoined">Synchronizovaný účet</span></div></div>
+              <button class="secondary" id="profileSyncButton">⟳ Synchronizovat</button>
+            </div>
+            <div class="profile-stat-grid">
+              <article><span>Sledovaných anime</span><strong id="profileAnimeCount">—</strong></article>
+              <article><span>Zhlédnutých epizod</span><strong id="profileEpisodeCount">—</strong></article>
+              <article><span>Čas sledování</span><strong id="profileWatchTime">—</strong></article>
+              <article><span>Průměrné skóre</span><strong id="profileMeanScore">—</strong></article>
+            </div>
+            <div class="profile-columns">
+              <section class="profile-block"><div class="section-title"><h2>Stav knihovny</h2></div><div class="status-bars" id="profileStatuses"></div></section>
+              <section class="profile-block"><div class="section-title"><h2>Oblíbené žánry</h2></div><div class="genre-cloud" id="profileGenres"></div></section>
+            </div>
+            <section class="profile-block"><div class="section-title"><h2>Oblíbená anime</h2><button id="profileOpenFavorites">Zobrazit v knihovně →</button></div><div class="anime-grid profile-favorites" id="profileFavorites"></div></section>
+            <section class="profile-block"><div class="section-title"><h2>Poslední aktivita</h2></div><div class="activity-list" id="profileActivity"></div></section>
+          </section>
+
+          <section class="hero skeleton" id="hero">
+            <img id="heroArt" class="hero-art" alt="" aria-hidden="true" />
+            <div class="hero-shade"></div>
+            <div class="hero-content">
+              <div class="hero-badges"><span id="heroRank">TRENDING</span><span id="heroScore">★ —</span></div>
+              <h1 id="heroTitle">Tvůj další<br>příběh.</h1><p id="heroNativeTitle" class="hero-native-title"></p>
+              <p class="hero-meta" id="heroMeta"></p>
+              <p class="hero-description" id="heroDescription">Aktuální data přicházejí z AniListu.</p>
+              <div class="hero-actions">
+                <button class="primary" id="heroPlay">▶ &nbsp; Přehrát</button>
+                <button class="secondary" id="heroInfo">ⓘ &nbsp; Více informací</button>
+                <button class="secondary square" id="heroFavorite" title="Přidat do oblíbených">♡</button>
+              </div>
+            </div>
+            <div class="hero-slides"><div class="hero-dots" id="heroDots"></div><div class="hero-step"><button id="heroPrev" aria-label="Předchozí anime"><span data-ui-icon="left"></span></button><span id="heroCounter">01 / 05</span><button id="heroNext" aria-label="Další anime"><span data-ui-icon="right"></span></button></div></div>
+          </section>
+
+          <section id="advisorView" class="advisor-view" aria-labelledby="advisorHeading">
+            <header class="advisor-header"><div><p class="advisor-eyebrow">TVŮJ OSOBNÍ ANIME RADAR</p><h1 id="advisorHeading">Anime pro tebe</h1><p class="advisor-description">Další příběhy podle toho, co sleduješ. Dokoukané anime sem nevracíme.</p><div id="advisorTaste" class="advisor-taste"></div></div><button id="advisorRefresh" class="secondary" type="button">↻ Obnovit výběr</button></header>
+            <div class="advisor-basis"><span id="advisorSeedCount"></span><div id="advisorSeeds" class="advisor-seeds" aria-label="Anime, podle kterých vybíráme"></div></div>
+            <div class="advisor-results-heading"><h2>Tvůj další objev</h2><button id="advisorClearHidden" class="text-button" type="button" hidden>Vrátit skrytá doporučení</button></div>
+            <p id="advisorStatus" class="advisor-status" role="status"></p><div id="advisorGrid" class="anime-grid advisor-grid"></div>
+          </section>
+          <section class="row-section" id="continueSection">
+            <div class="section-title"><h2>Pokračovat ve sledování</h2><button data-view-target="watching">Zobrazit vše <span aria-hidden="true">›</span></button></div>
+            <div class="continue-grid" id="continueGrid"><div class="empty-state">Historie se objeví po otevření prvního anime.</div></div>
+          </section>
+
+          <section class="row-section" id="feedSection">
+            <div class="section-title recommendations-head"><h2 id="feedTitle">Doporučeno pro tebe</h2><div class="filters" id="filters"><button class="active" data-sort="TRENDING_DESC">Trendy</button><button data-sort="POPULARITY_DESC">Populární</button><button data-sort="SCORE_DESC">Top hodnocené</button><button data-sort="START_DATE_DESC">Nové</button></div><select id="localSort" class="local-sort hidden" aria-label="Seřadit anime"><option value="score">Nejlépe hodnocené</option><option value="myScore">Moje hodnocení</option><option value="popularity">Nejpopulárnější</option><option value="newest">Nejnovější</option><option value="title">Podle názvu</option><option value="progress">Podle postupu</option></select><button id="recommendationNext" class="recommendation-next" aria-label="Další doporučená anime"><span data-ui-icon="right"></span></button></div>
+            <p id="librarySummary" class="library-summary" role="status" hidden></p><div class="anime-grid" id="grid" aria-live="polite"></div>
+            <div class="load-status" id="status" role="status">Načítám z AniListu…</div><button id="feedRetry" class="feed-retry" hidden>Zkusit načíst další anime</button>
+          </section>
+          <section id="discoveryTiles" class="discovery-tiles" aria-label="Objev další anime">
+            <button data-view-target="new" class="discovery-tile" data-tile="new"><strong>Novinky</strong><small>Nejnovější příběhy v katalogu</small><span data-ui-icon="right"></span></button>
+            <button data-view-target="airing" class="discovery-tile" data-tile="airing"><strong>Právě vychází</strong><small>Aktuální anime sezóna</small><span data-ui-icon="right"></span></button>
+            <button data-view-target="popular" class="discovery-tile" data-tile="popular"><strong>Populární</strong><small>Nejsledovanější na AniListu</small><span data-ui-icon="right"></span></button>
+          </section>
+        </main>
+
+        <aside class="right-rail">
+          <section class="panel now-panel">
+            <div class="panel-title"><h3>Právě sleduji</h3></div>
+            <div class="now-content"><img id="nowImage" alt="" /><div><strong id="nowTitle">Zatím nic</strong><small id="nowEpisode">Vyber anime z katalogu</small><div class="progress"><i id="nowProgress"></i></div></div><button id="nowPlay">▶</button></div>
+          </section>
+
+          <section class="panel progress-panel">
+            <div class="panel-title"><h3>Můj AniList</h3><button id="statsLink">Profil</button></div>
+            <div class="stats"><div><b id="statCount">—</b><small>Sledovaných</small></div><div><b id="statEpisodes">—</b><small>Epizod</small></div><div><b id="statMinutes">—</b><small>Minut</small></div><div class="score-ring" id="scoreRing"><strong id="statScore">—</strong><small>průměr</small></div></div>
+          </section>
+
+          <section class="panel schedule-panel">
+            <div class="panel-title"><h3>Nadcházející epizody</h3><button data-view-target="calendar">Více</button></div>
+            <div id="scheduleList" class="schedule-list"></div>
+          </section>
+
+          <section class="panel quick-panel">
+            <div class="panel-title"><h3>Rychlé akce</h3></div>
+            <div class="quick-grid"><button data-view-target="watching">▶ Pokračovat</button><button id="quickRandom">⌘ Náhodné anime</button><button data-view-target="library">☷ Moje seznamy</button><button data-view-target="calendar">▣ Kalendář vydání</button></div>
+          </section>
+
+          <button class="discovery-card" id="discoverButton"><span>アニメでどこまでも</span><strong>Objevit další světy →</strong></button>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="browseDialog" class="modal browse-dialog"><button class="modal-close" data-close="browseDialog" aria-label="Zavřít">×</button><p class="modal-kicker">OBJEV SVŮJ DALŠÍ PŘÍBĚH</p><h2 id="browseTitle"></h2><div id="browseOptions" class="browse-options"></div></dialog>
+  <dialog id="notificationsDialog" class="modal notifications-dialog" aria-labelledby="notificationsHeading"><button class="modal-close" data-close="notificationsDialog" aria-label="Zavřít">×</button><p class="modal-kicker">SLEDUJEŠ · NEPŘEHLÉDNEŠ</p><h2 id="notificationsHeading">Nové díly</h2><p class="notifications-intro">Epizody anime ze seznamu Sleduji. Při spuštění ověříme dostupný zdroj.</p><div class="notification-preferences"><label><input id="episodeAlertsEnabled" type="checkbox" /> Sledovat nové díly</label><label><input id="episodeAlertsDesktop" type="checkbox" /> Systémové oznámení při minimalizaci</label></div><div class="notification-actions"><button id="notificationsRefresh" class="secondary" type="button">Zkontrolovat</button><button id="notificationsReadAll" class="text-button" type="button">Označit jako přečtené</button></div><p id="notificationStatus" class="notification-status" role="status"></p><div id="notificationList" class="notification-list"></div><p class="notifications-footnote">Kontrola běží, když je Matyx spuštěný.</p></dialog>
+  <dialog id="listDialog" class="modal list-dialog" aria-labelledby="listEditorHeading">
+    <button class="modal-close" data-close="listDialog" aria-label="Zavřít">×</button>
+    <form id="listForm"><p class="modal-kicker">MOJE KNIHOVNA</p><h2 id="listEditorHeading">Upravit seznam</h2><p id="listEditorTitle" class="list-editor-title"></p>
+      <label for="listStatus">Stav anime</label><select id="listStatus"><option value="PLANNING">Chci vidět</option><option value="CURRENT">Sleduji</option><option value="COMPLETED">Dokončeno</option><option value="PAUSED">Pozastaveno</option><option value="DROPPED">Odloženo</option><option value="REPEATING">Sleduji znovu</option></select>
+      <label for="listProgress">Dokoukané epizody</label><input id="listProgress" type="number" min="0" step="1" required /><small id="listProgressHint"></small>
+      <p id="listEditorNotice" class="list-editor-notice"></p><div class="list-editor-actions"><button type="button" class="secondary" data-close="listDialog">Zrušit</button><button type="submit" class="primary">Uložit změny</button></div>
+    </form>
+  </dialog>
+  <dialog id="detailDialog" class="modal detail-modal"><button class="modal-close" data-close="detailDialog">×</button><div id="detailContent"></div></dialog>
+  <dialog id="authDialog" class="modal auth-modal">
+    <button class="modal-close" data-close="authDialog">×</button>
+    <p class="modal-kicker">ANILIST OAUTH</p><h2>Propojit účet</h2>
+    <p>Pro skutečnou synchronizaci vlož Client ID své AniList aplikace a potom token z autorizační stránky.</p>
+    <label>Client ID<input id="clientIdInput" inputmode="numeric" placeholder="Např. 12345" /></label>
+    <button class="primary wide" id="authorizeButton">1. Otevřít autorizaci AniList</button>
+    <label>Access token<input id="tokenInput" type="password" placeholder="Vlož token z AniListu" /></label>
+    <button class="secondary wide" id="saveTokenButton">2. Připojit a synchronizovat</button>
+    <button class="text-button" id="disconnectButton">Odpojit AniList účet</button>
+    <p class="form-status" id="authStatus"></p>
+  </dialog>
+
+  <template id="cardTemplate"><article class="anime-card"><button class="poster-button"><img class="poster" alt="" /><span class="card-overlay">▶</span><span class="score"></span></button><div class="card-copy"><h3></h3><p class="meta"></p><div class="tags"></div></div></article></template>
+  <template id="continueTemplate"><article class="continue-card"><button><img alt="" /><span class="continue-play">▶</span></button><div class="bar"><i></i></div><div><strong></strong><span></span></div><small></small></article></template>
+  <section id="nativePlayer" class="native-player" role="dialog" aria-modal="true" aria-label="Přehrávač anime" hidden>
+    <header class="native-head">
+      <button id="nativeLogo" class="native-brand" aria-label="Matyx · domů">Matyx</button>
+      <button id="nativeClose" class="native-back" data-player-icon="back" aria-label="Zpět do katalogu"></button>
+      <div class="native-title"><h1 id="nativeTitle">Anime</h1><p id="nativeHeaderMeta">Japonský zvuk · anglické titulky</p></div>
+      <form id="nativeSearchForm" class="native-search"><span data-player-icon="search"></span><input id="nativeSearchInput" type="search" placeholder="Hledej anime, žánr, studio…" aria-label="Hledat v katalogu" /><kbd>Ctrl K</kbd></form>
+      <button id="nativeFavorite" class="native-header-action" data-player-icon="heart" aria-label="Přidat do oblíbených" title="Oblíbené"></button>
+      <button id="nativeDetail" class="native-header-action" data-player-icon="bookmark" aria-label="Informace o anime" title="Informace o anime"></button>
+    </header>
+    <nav class="native-rail" aria-label="Navigace přehrávače">
+      <button data-native-view="home" data-player-icon="home" class="active" aria-label="Domů" title="Domů"></button>
+      <button data-native-view="catalog" data-player-icon="grid" aria-label="Katalog" title="Katalog"></button>
+      <button data-native-view="library" data-player-icon="list" aria-label="Moje knihovna" title="Moje knihovna"></button>
+      <button data-native-view="history" data-player-icon="history" aria-label="Historie" title="Historie"></button>
+      <button data-native-view="calendar" data-player-icon="calendar" aria-label="Kalendář" title="Kalendář"></button>
+      <span class="native-rail-spacer"></span><button id="nativeAccount" data-player-icon="user" aria-label="Můj AniList účet" title="Můj AniList účet"></button>
+    </nav>
+    <div class="native-layout">
+      <aside class="native-sidebar">
+        <div class="native-series-heading"><h2>Série</h2><span data-player-icon="chevron-up"></span></div>
+        <div class="native-episode-scroll"><div id="nativeEpisodes"><p class="native-sidebar-empty">Načítám epizody…</p></div><div id="nativeSeasons"></div></div>
+        <details id="nativeSourcesPanel" class="native-source-panel" open><summary><span data-player-icon="signal"></span><span id="nativeProviderLabel">Zdroje přehrávání</span><span class="native-source-language">JP / EN</span></summary><div id="nativeSources"></div><button id="nativeRetry" class="native-retry">Znovu hledat zdroje</button></details>
+      </aside>
+      <main class="native-main">
+        <div class="native-theater">
+          <button id="nativeSkipSegment" class="native-skip-segment" hidden type="button">Přeskočit intro ›</button>
+          <div class="native-screen"><img id="nativePoster" alt="" /><video id="nativeVideo" crossorigin="anonymous" playsinline aria-label="Video anime"></video><div id="nativeMessage" class="native-message" role="status"><span class="native-mark" data-player-icon="play"></span><b id="nativeMessageTitle">Připravuji anime</b><p id="nativeMessageText">Načítám informace a zdroje.</p></div></div>
+          <div id="nativeCountdown" class="native-countdown" hidden><p>Další díl za <b id="nativeCountdownSeconds" role="timer">5</b> s</p><strong id="nativeCountdownTitle"></strong><div><button id="nativeCountdownCancel" type="button">Zrušit</button><button id="nativeCountdownPlay" type="button">Přehrát hned</button></div></div>
+          <div class="native-top-tools"><label class="native-fit-tool" title="Vyplnění ořízne okraje obrazu bez deformace"><select id="nativeVideoFit" aria-label="Zobrazení videa"><option value="contain">Celý obraz</option><option value="cover">21:9 · vyplnit</option></select></label><details id="nativeSettings" class="native-settings"><summary aria-label="Nastavení titulků" title="Nastavení titulků">⚙</summary><div class="native-settings-panel"><strong>Vzhled titulků</strong><label>Velikost<select id="nativeSubtitleSize"><option value="80">Menší · 80 %</option><option value="100">Normální · 100 %</option><option value="125">Větší · 125 %</option><option value="150">Velké · 150 %</option></select></label><label>Barva<select id="nativeSubtitleColor"><option value="white">Bílá</option><option value="yellow">Žlutá</option></select></label><label>Pozadí<select id="nativeSubtitleBackground"><option value="shadow">Stín</option><option value="dark">Průhledné tmavé</option><option value="solid">Černé</option></select></label><p id="nativeCaptionPreview">Takto vypadají titulky.</p><small>Vzhled lze měnit u samostatných titulků. Titulky v obraze upravit nejdou.</small></div></details><label class="native-quality-tool"><select id="nativeQuality" data-video-control aria-label="Kvalita videa"><option>Kvalita</option></select></label><button id="nativePip" data-video-control data-player-icon="pip" aria-label="Obraz v obraze" title="Obraz v obraze"></button><button id="nativeFullscreen" data-video-control data-player-icon="fullscreen" aria-label="Celá obrazovka" title="Celá obrazovka · F11"></button></div>
+          <div class="native-controls">
+            <div class="native-timeline"><time id="nativeElapsed">0:00</time><input id="nativeSeek" class="native-seek" data-video-control type="range" min="0" max="1000" value="0" aria-label="Pozice přehrávání" /><time id="nativeDuration">0:00</time><time id="nativeTime" class="native-sr-only">0:00 / 0:00</time></div>
+            <div class="native-buttons"><div id="nativeLangNote" class="native-language-note">JP <span>•</span> EN</div><div class="native-transport"><button id="nativePrevEpisode" data-video-control data-player-icon="previous" aria-label="Předchozí epizoda" title="Předchozí epizoda"></button><button id="nativeBack" class="native-skip" data-video-control data-player-icon="back10" aria-label="Zpět o 10 sekund" title="Zpět o 10 sekund"></button><button id="nativePlay" class="native-play" data-video-control data-player-icon="play" aria-label="Přehrát nebo pozastavit"></button><button id="nativeForward" class="native-skip" data-video-control data-player-icon="forward10" aria-label="Vpřed o 10 sekund" title="Vpřed o 10 sekund"></button><button id="nativeNextEpisode" data-video-control data-player-icon="next" aria-label="Další epizoda" title="Další epizoda"></button></div><div class="native-volume-tools"><button id="nativeMute" data-video-control data-player-icon="volume" aria-label="Vypnout zvuk"></button><input id="nativeVolume" class="native-volume" data-video-control type="range" min="0" max="1" step=".05" value=".8" aria-label="Hlasitost" /></div></div>
+          </div>
+        </div>
+        <section class="native-below">
+          <div class="native-info"><div class="native-info-head"><h2 id="nativeInfoTitle">Anime</h2><div class="native-audio-mode" role="radiogroup" aria-label="Jazyk přehrávání"><button type="button" role="radio" data-audio-mode="sub" class="active" aria-checked="true"><b>JP</b><span>Japonský dabing<small>+ EN titulky</small></span></button><button type="button" role="radio" data-audio-mode="dub" aria-checked="false"><b>EN</b><span>Anglický dabing<small>+ EN titulky</small></span></button><button type="button" id="nativeCaptions" class="native-cc" aria-pressed="true" title="Titulky · C" disabled>CC</button></div></div><p id="nativeEpisodeCaption">Vyber epizodu</p><div id="nativeBadges" class="native-badges"></div><p id="nativeDescription" class="native-description"></p></div>
+          <section class="native-next"><header><h3>Další díl</h3><label class="native-autoplay">Auto přehrát<input id="nativeAutoplay" type="checkbox" role="switch" /><span></span></label></header><button id="nativeNextCard" class="native-next-card" disabled><img id="nativeNextImage" alt="" /><span><strong id="nativeNextTitle">Vyber epizodu</strong><small id="nativeNextDescription">Další díl se zobrazí tady.</small><small id="nativeNextDuration"></small></span><i data-player-icon="next"></i></button></section>
+        </section>
+        <section class="native-related"><div class="native-related-head"><h2>Související</h2><div class="native-related-tabs" role="tablist" aria-label="Související anime"><button role="tab" aria-selected="true" data-native-related="recommended" class="active">Doporučené</button><button role="tab" aria-selected="false" data-native-related="relations">Ze stejného světa</button><button role="tab" aria-selected="false" data-native-related="similar">Podobná anime</button></div></div><div id="nativeRelatedGrid" class="native-related-grid"></div></section>
+        <footer class="native-footer"><p id="nativeStatus" class="native-status" role="status"></p><p class="native-shortcuts">Mezerník · přehrát / pauza &nbsp; ← / → · ±5 s &nbsp; ↑ / ↓ · hlasitost ±5 % &nbsp; F / F11 · celá obrazovka &nbsp; Esc · zpět</p><span id="nativeType" class="native-sr-only">ANIME</span></footer>
+      </main>
+    </div>
+  </section>
+
+  <script src="node_modules/hls.js/dist/hls.min.js"></script>
+  <script src="clean-ui.js"></script>
+  <script src="watch-state.js"></script>
+  <script src="episode-order.js"></script>
+  <script src="player-support.js"></script>
+  <script src="smart-advice.js"></script>
+  <script src="watch-order.js"></script>
+  <script src="anime-feedback.js"></script>
+  <script src="renderer.js"></script>
+  <script src="playback-recovery.js"></script>
+  <script src="native-player.js"></script>
+  <script src="skip-times.js"></script>
+  <script src="skip-controls.js"></script>
+  <script src="episode-alerts.js"></script>
+  <script src="advisor-view.js"></script>
+  <script src="review-panel.js"></script>
+  <script src="watch-order-view.js"></script>
+  <script src="secret-song.js"></script>
+  <script src="reference-ui.js"></script>
+  <script src="search-suggestions.js"></script>
+  <script src="intro.js"></script>
+  <script src="wow.js"></script>
+</body>
+</html>
+
+
+

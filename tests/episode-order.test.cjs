@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict');
+const {episodeNumber,normalizeEpisodes,metadataIndex,episodeTitle,adjacent}=require('../episode-order');
+const {AnimeXProvider}=require('../animex-provider');
+const {AnimeCatalogService}=require('../anime-catalog-service');const {AnimeGGProvider}=require('../animegg-provider');const {chooseEpisode}=require('../player-support');
+(async()=>{
+ for(const [value,wanted] of [['001',1],['Episode 1001',1001],['S02E03',3],['E12.5',12.5],['Episode 12,5',12.5],['第3話',3],['0',0],['',null],[null,null],['OVA',null],['Episode 1-2',null],['1-2',null]])assert.equal(episodeNumber(value),wanted,JSON.stringify(value));
+ const raw=Array.from({length:1180},(_,index)=>({id:`op/${index+1}`,number:String(index+1),title:`Episode ${index+1}`})).sort((a,b)=>b.number.localeCompare(a.number));
+ const sorted=normalizeEpisodes([...raw,raw[0],{id:'duplicate',number:10},{id:'broken',number:null},{id:'special',number:'12.5'},{id:'zero',number:0}]);
+ assert.equal(sorted.length,1182);assert.equal(sorted[0].number,0);assert.equal(sorted.at(-1).number,1180);assert.equal(sorted.find(ep=>ep.number===1000).id,'op/1000');assert(sorted.every((ep,i)=>!i || ep.number>sorted[i-1].number));
+ assert.equal(normalizeEpisodes([{id:'opaque-e123-uuid'},{id:'show/episode-3',title:'unknown'}]).length,1);assert.equal(normalizeEpisodes([{id:'show/episode-3'}])[0].number,3);
+ assert.equal(normalizeEpisodes([{id:'film'}],{format:'MOVIE'})[0].number,1);
+ console.log('PASS natural ordering for 1180 episodes, decimals, episode zero, deduplication and no invented episode 1');
+ const op={episodes:null,streamingEpisodes:[{title:'Episode 130 - Nico Robin'},{title:'Episode 63 - Promise'},{title:'Episode 62 - Laboon'}]};const index=metadataIndex(op);
+ assert.equal(episodeTitle({number:1,title:'Episode 1'},index),'Epizoda 1');assert.equal(episodeTitle({number:62,title:'Episode 62'},index),'Episode 62 - Laboon');assert.equal(episodeTitle({number:130,title:'Episode 130'},index),'Episode 130 - Nico Robin');
+ const mushoku={episodes:11,streamingEpisodes:Array.from({length:25},(_,i)=>({title:`Episode ${24-i} - Different season`}))};assert.equal(metadataIndex(mushoku).size,0);assert.equal(episodeTitle({number:1,title:'Episode 1'},metadataIndex(mushoku)),'Epizoda 1');assert.equal(episodeTitle({number:1,title:'Jobless Reincarnation'},metadataIndex(mushoku)),'Jobless Reincarnation');
+ console.log('PASS One Piece partial/reversed metadata and Mushoku Tensei shared season feed cannot mislabel episode 1');
+ const x=new AnimeXProvider(async()=>new Response('subProviders:[{id:"yuki"}],id:"mushoku",anilistId:108465'));
+ await x.searchAnime({...mushoku,id:108465,format:'TV',title:{english:'Mushoku Tensei'}});assert.equal((await x.fetchAnimeInfo('mushoku')).episodes[0].title,'Epizoda 1');
+ console.log('PASS AnimeX also uses actual episode number instead of reversed AniList feed position');
+ const gap=[{id:'1',number:1},{id:'2',number:2},{id:'5',number:5}];assert.equal(adjacent(gap,1,1,12).episode,null);assert.equal(adjacent(gap,1,1,12).wanted,3);assert.equal(adjacent(gap,2,-1,12).wanted,4);assert.equal(adjacent([{number:1},{number:1.5},{number:2}],0,1,2).episode.number,1.5);assert.equal(adjacent([{number:12}],0,1,12).wanted,null);
+ assert.equal(chooseEpisode([{number:0,id:'prologue'},{number:1,id:'first'}],null).episode.number,0);assert.equal(chooseEpisode([{number:0},{number:1}],{native:true,episode:0,time:25}).time,25);
+ console.log('PASS previous/next never skips missing episode and zero/fractional episodes remain in order');
+ const provider={async search(){return {results:[{id:'show',title:'Show',type:'TV'}]};},async fetchAnimeInfo(){return {episodes:[{id:'ep/10',number:10},{id:'ep/2',number:'2'},{id:'ep/1',number:1},{id:'invalid',number:undefined}]};},async fetchEpisodeSources(id){return {sources:[{url:`https://example.com/${id}.mp4`}]};}};
+ const service=new AnimeCatalogService({providerNames:['Test'],providers:()=>provider,getAnime:async()=>({id:1,format:'TV',title:{english:'Show'}})});const search=await service.search(1),info=await service.info(search.statuses[0].matches[0].key);assert.deepEqual(info.episodes.map(ep=>ep.number),[1,2,10]);const stream=await service.resolveSources(info.episodes[1].key);assert.equal(stream.episode.id,'ep/2');assert.equal(stream.sources[0].url,'https://example.com/ep/2.mp4');
+ console.log('PASS backend returns canonical order and resolves the matching video ID');
+ const gg=new AnimeGGProvider(async url=>new Response(url.includes('search')?'<a class="mse" href="/series/test"><h2>Test</h2></a>':'<li><a class="anm_det_pop" href="/test-episode-12.5"><strong>Test 12.5</strong></a><i class="anititle">Episode 12.5</i><span class="btn-subbed">SUB</span></li><li><a class="anm_det_pop" href="/test-episode-2"><strong>Test 2</strong></a><span class="btn-subbed">SUB</span></li><li><a class="anm_det_pop" href="/test-episode-1-2"><strong>Test 1-2</strong></a><span class="btn-subbed">SUB</span></li>'));
+ await gg.search('Test');assert.deepEqual((await gg.fetchAnimeInfo('/series/test')).episodes.map(ep=>ep.number),[2,12.5]);console.log('PASS AnimeGG parses 12.5 as 12.5 instead of 5 and rejects ambiguous combined uploads');
+})().catch(error=>{console.error(error);process.exitCode=1;});

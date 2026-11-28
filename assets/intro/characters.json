@@ -1,0 +1,66 @@
+[
+  {
+    "src": "assets/intro/character-0.jpg",
+    "name": "Satoru Gojou"
+  },
+  {
+    "src": "assets/intro/character-1.jpg",
+    "name": "Levi"
+  },
+  {
+    "src": "assets/intro/character-2.jpg",
+    "name": "Luffy Monkey"
+  },
+  {
+    "src": "assets/intro/character-3.jpg",
+    "name": "Killua Zoldyck"
+  },
+  {
+    "src": "assets/intro/character-4.jpg",
+    "name": "Eren Yeager"
+  },
+  {
+    "src": "assets/intro/character-5.jpg",
+    "name": "Zoro Roronoa"
+  },
+  {
+    "src": "assets/intro/character-6.jpg",
+    "name": "Lelouch Lamperouge"
+  },
+  {
+    "src": "assets/intro/character-7.jpg",
+    "name": "Emilia"
+  },
+  {
+    "src": "assets/intro/character-8.jpg",
+    "name": "L Lawliet"
+  },
+  {
+    "src": "assets/intro/character-9.jpg",
+    "name": "Ken Kaneki"
+  },
+  {
+    "src": "assets/intro/character-10.jpg",
+    "name": "Mikasa Ackerman"
+  },
+  {
+    "src": "assets/intro/character-11.jpg",
+    "name": "Arataka Reigen"
+  },
+  {
+    "src": "assets/intro/character-12.jpg",
+    "name": "Guts"
+  },
+  {
+    "src": "assets/intro/character-13.jpg",
+    "name": "Maomao"
+  },
+  {
+    "src": "assets/intro/character-14.jpg",
+    "name": "Frieren"
+  },
+  {
+    "src": "assets/intro/character-15.jpg",
+    "name": "Kurisu Makise"
+  }
+]

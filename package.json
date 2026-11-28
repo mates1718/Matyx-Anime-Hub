@@ -1,0 +1,94 @@
+{
+  "name": "anime-hub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Matyx – osobní anime aplikace s AniList katalogem a vlastním JP/EN přehrávačem",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never",
+    "dist:portable": "electron-builder --win portable --x64 --publish never",
+    "test:consumet": "node tests/consumet.test.cjs && node tests/catalog.test.cjs && node tests/additional-providers.test.cjs",
+    "test:anilist": "node tests/anilist-client.test.cjs",
+    "test:watch": "node tests/watch-state.test.cjs",
+    "test:player": "node tests/player-support.test.cjs",
+    "test:skip": "node tests/skip-times.test.cjs && node tests/skip-controls.test.cjs",
+    "test:recovery": "node tests/playback-recovery.test.cjs",
+    "test:episodes": "node tests/episode-order.test.cjs",
+    "test:advice": "node tests/smart-advice.test.cjs",
+    "test:feedback": "node tests/anime-feedback.test.cjs",
+    "test:order": "node tests/watch-order.test.cjs",
+    "test:secret": "node tests/secret-song.test.cjs",
+    "test:dub": "node tests/dub.test.cjs"
+  },
+  "devDependencies": {
+    "electron": "^38.3.0",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "@consumet/extensions": "1.8.8",
+    "anime-sdk": "1.1.0",
+    "cheerio": "1.2.0",
+    "hls.js": "1.7.3"
+  },
+  "productName": "Matyx",
+  "author": "Matyx",
+  "build": {
+    "appId": "cz.matyx.anime",
+    "productName": "Matyx",
+    "copyright": "Matyx",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "asar": true,
+    "compression": "maximum",
+    "files": [
+      "**/*",
+      "!tests/**",
+      "!work/**",
+      "!dist/**",
+      "!.github/**",
+      "!*.md",
+      "!*.cmd",
+      "!preview.png",
+      "!index.before-wow.html",
+      "!assets/matyx-hero-v1.png",
+      "!**/*.map",
+      "!**/{README,CHANGELOG,HISTORY}*",
+      "!**/*.{ts,mts,cts}"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Matyx",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "artifactName": "Matyx-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Matyx-Portable-${version}.${ext}"
+    },
+    "publish": null
+  }
+}

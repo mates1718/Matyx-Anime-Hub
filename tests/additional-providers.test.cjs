@@ -1,0 +1,57 @@
+const assert=require('assert/strict');
+const {AniZoneProvider,embeddedJson}=require('../anizone-provider');
+const {AnimeGGProvider}=require('../animegg-provider');
+const {MediaGateway,assToVtt}=require('../media-gateway');
+const {DunyaProvider,flightText,jsonProperty}=require('../dunya-provider');
+const {AnimeXProvider}=require('../animex-provider');
+const embedded=(name,value)=>`${name}: JSON.parse('${JSON.stringify(value).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')`;
+const episode={slug:'1',videos_count:1,title_list:{1:'First episode'},duration:'01:40:15'};
+(async()=>{
+  const ass=assToVtt('[Script Info]\nTitle: Example\n[Events]\nFormat: Layer, Start, End, Style, Text\nDialogue: 0,0:00:01.50,0:00:03.00,Default,{\\i1}Hello, world!\\N<test>');
+  assert(ass.includes('00:00:01.500 --> 00:00:03.000\nHello, world!\n&lt;test&gt;'));assert(!ass.includes('\\i1'));
+  console.log('PASS ASS captions preserve timing, commas and line breaks without executing markup');
+  assert.deepEqual(embeddedJson(embedded('items',[{title:"Journey's End"}]),'items'),[{title:"Journey's End"}]);
+  let language='ja',withEnglish=true,pages=0,assMode=false;
+  const p=new AniZoneProvider(async(url,options)=>{
+    if(url.endsWith('/full.ass'))return new Response('[Events]\nFormat: Layer, Start, End, Style, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Default,Full dialogue');
+    if(url.endsWith('/songs.ass'))return new Response('[Events]\nFormat: Layer, Start, End, Style, Text\nDialogue: 0,0:00:01.00,0:00:02.00,Songs_OP,Opening lyrics');
+    if(url.endsWith('/full.srt'))return new Response('1\n00:00:01,000 --> 00:00:02,000\nHello');
+    if(url.includes('search=missing'))return new Response('<title>Anime Index — AniZone</title> items: [], Nothing found.');
+    if(url.includes('search='))return new Response(embedded('items',[{slug:'test',main_title:'Test',type:'Movie',title_list:{1:'Test'},episode_count:2}]));
+    if(url.endsWith('/anime/test'))return new Response(`<meta name="csrf-token" content="token"><div wire:snapshot='{ "memo": {"name":"pages.anime-detail"} }'></div>${embedded('items',[episode])} nextCursor: 'next', hasMore: true`);
+    if(url.endsWith('/livewire/update')){pages++;assert.equal(options.method,'POST');assert.equal(JSON.parse(options.body).components[0].calls[0].params[0],'next');return Response.json({components:[{snapshot:'next',effects:{dispatches:[{name:'items-loaded',params:{items:[{...episode,slug:'2'}],hasMore:false}}]}}]});}
+    if(url.endsWith('/anime/test/1'))return new Response(embedded('vidstackPlayer',{src:'https://media.example/master.m3u8',subtitles:[{language:'en',title:'English - Forced',forced:'yes',file:'https://media.example/forced.srt'},...(withEnglish?[{language:'en',title:'English',default:true,forced:assMode?'yes':'no',file:assMode?'https://media.example/full.ass':'https://media.example/full.srt'},{language:'en',title:'English CC',forced:'no',file:'https://media.example/songs.ass'}]:[]),{language:'it',title:'Italian',file:'https://media.example/it.srt'}]}).replace('vidstackPlayer:','vidstackPlayer('));
+    return new Response(`#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,LANGUAGE="${language}",NAME="Audio",URI="audio.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=100\nvideo.m3u8`);
+  });
+  assert.deepEqual(await p.search('missing'),{results:[]});await p.search('Test');const info=await p.fetchAnimeInfo('test');assert.equal(pages,1);assert.equal(info.episodes.length,2);assert.equal(info.episodes[0].duration,6015);
+  const source=await p.fetchEpisodeSources('test/1');assert.equal(source.subtitles.length,1);assert.equal(source.subtitles[0].url,'https://media.example/full.srt');assert.equal(source.audio,'ja');
+  language='en';await assert.rejects(()=>p.fetchEpisodeSources('test/1'),/japonská/);language='ja';withEnglish=false;await assert.rejects(()=>p.fetchEpisodeSources('test/1'),/plnými anglickými/);
+  withEnglish=true;assMode=true;assert.equal((await p.fetchEpisodeSources('test/1')).subtitles[0].url,'https://media.example/full.ass');
+  console.log('PASS AniZone escaped JSON, episode pagination, duration, full English captions and verified Japanese audio');
+  const gg=new AnimeGGProvider(async url=>{
+    if(url.includes('search'))return new Response('<a class="mse" href="/series/test"><h2>Test</h2></a><a class="mse" href="/series/test-dub"><h2>Test</h2></a>');
+    if(url.endsWith('/series/test'))return new Response('<li><a class="anm_det_pop" href="/test-episode-1"><strong>Test 1</strong></a><i class="anititle">Episode 1</i><span class="btn-subbed">SUBBED</span></li><li><a class="anm_det_pop" href="/test-episode-2"><strong>Test 2</strong></a><span class="btn-dubbed">DUBBED</span></li>');
+    if(url.endsWith('/test-episode-1'))return new Response('<a data-toggle="tab" data-id="123" data-version="subbed"></a><a data-toggle="tab" data-id="456" data-version="dubbed"></a>');
+    assert(url.endsWith('/embed/123'));return new Response('var videoSources = [{file:"https://media.example/video.mp4",label:"720p"}];');
+  });
+  const found=await gg.search('Test');assert.equal(found.results.length,1);const eps=await gg.fetchAnimeInfo(found.results[0].id);assert.equal(eps.episodes.length,1);assert.equal((await gg.fetchEpisodeSources(eps.episodes[0].id)).sources[0].quality,'720p');
+  await assert.rejects(()=>gg.page('https://evil.example/'),/Neplatný/);
+  console.log('PASS AnimeGG excludes dub titles and episodes, parses direct sources and rejects foreign page URLs');
+  const gateway=new MediaGateway(()=>{},async()=>[{address:'93.184.216.34'}]);
+  await gateway.publicUrl('https://s1.vidcache.net:8166/video.mp4');
+  await assert.rejects(()=>gateway.publicUrl('https://evilvidcache.net:8166/video.mp4'));
+  await assert.rejects(()=>gateway.publicUrl('https://s1.vidcache.net:8888/video.mp4'));
+  const privateGateway=new MediaGateway(()=>{},async()=>[{address:'127.0.0.1'}]);await assert.rejects(()=>privateGateway.publicUrl('https://s1.vidcache.net:8166/video.mp4'));
+  console.log('PASS AnimeGG CDN port exceptions retain hostname, port and private-address restrictions');
+  const anime={id:20,idMal:20,format:'TV',episodes:2,title:{english:'Naruto'}};
+  const flight=value=>`<script>self.__next_f.push(${JSON.stringify([1,JSON.stringify(value)])})</script>`;
+  const dunya=new DunyaProvider(async url=>new Response(url.includes('/anime/')?flight({episodes:[{animeId:20,episodeNumber:1,streamId:'real',translations:{title:'First'}},{animeId:20,episodeNumber:2,streamId:null},{animeId:21,episodeNumber:3,streamId:'wrong'}]}):flight({stream:{source:'https://media.example/movie.m3u8',subtitles:[{srclang:'en',src:'https://media.example/en.vtt'},{srclang:'it',src:'https://media.example/it.vtt'}]}})));
+  assert.equal((await dunya.searchAnime(anime)).results.length,1);assert.equal((await dunya.fetchAnimeInfo('20')).episodes.length,1);assert.equal((await dunya.fetchEpisodeSources('20/1')).subtitles.length,1);
+  assert.deepEqual(jsonProperty(flightText(flight({stream:{text:'braces { [ ] } and "quotes"'}})),'stream','{'),{text:'braces { [ ] } and "quotes"'});
+  await assert.rejects(()=>dunya.fetchEpisodeSources('20/2'));assert.deepEqual(await dunya.searchAnime({...anime,idMal:null}),{results:[]});
+  let wrongIdentity=false,noEnglish=false;
+  const x=new AnimeXProvider(async url=>new Response(url.includes('plyr.animex.one')?`subProviders:[{id:"yuki"}],id:"naruto-test",anilistId:${wrongIdentity?21:20}`:JSON.stringify({sources:[{url:'https://media.example/video.m3u8',type:'video/mpegurl'}],tracks:noEnglish?[]:[{url:'https://media.example/en.vtt',lang:'english'}]})));
+  assert.equal((await x.searchAnime(anime)).results.length,1);assert.equal((await x.fetchAnimeInfo('naruto-test')).episodes.length,2);assert.equal((await x.fetchEpisodeSources('naruto-test/1')).subtitles.length,1);
+  noEnglish=true;await assert.rejects(()=>x.fetchEpisodeSources('naruto-test/1'),/anglickými/);wrongIdentity=true;assert.deepEqual(await x.searchAnime(anime),{results:[]});
+  console.log('PASS AnimeDunya MAL identity, real available episodes and JSON parsing; AnimeX AniList identity and English caption requirement');
+})().catch(error=>{console.error(error);process.exitCode=1;});
